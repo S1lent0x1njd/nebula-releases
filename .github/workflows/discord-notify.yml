@@ -4,6 +4,9 @@
 # in this file. Without the secret the job prints a note and exits 0, so
 # releases never fail over it.
 #
+# Message layout: ping + direct download link + website + share request
+# in the content, full release notes in the embed.
+#
 # Setup: Discord channel -> Integrations -> Webhooks -> New Webhook ->
 # Copy webhook URL -> paste into the DISCORD_WEBHOOK secret. One time.
 # If @everyone does not ping, flip "Mention Everyone" on the webhook or
@@ -24,6 +27,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
           URL: ${{ github.event.release.html_url }}
           BODY: ${{ github.event.release.body }}
+          ASSET: ${{ github.event.release.assets[0].browser_download_url }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "DISCORD_WEBHOOK secret not set - skipping (add it once to arm)."
@@ -31,18 +35,33 @@ jobs:
           fi
           python3 -c '
           import json, os, urllib.request
+          SITE = "https://nebulastrap.vercel.app"
+          INVITE = "https://discord.gg/kJxUuMSdAb"
           tag = os.environ.get("TAG") or ""
           url = os.environ.get("URL") or ""
-          body = (os.environ.get("BODY") or "").strip()[:1500]
-          if not body:
-              body = "See the release page for details."
+          asset = os.environ.get("ASSET") or url
+          asset_name = asset.rstrip("/").split("/")[-1] if asset else "release page"
+          body = (os.environ.get("BODY") or "").strip()
+          lines = body.splitlines()
+          if lines and lines[0].strip().startswith("Nebula"):
+              lines = lines[1:]
+          notes = "\n".join(lines).strip() or "See the release page for details."
+          notes = notes[:3000]
+          content = (
+              "@everyone **Nebula %s is out**\n"
+              "\U00002b07\ufe0f **Download:** [%s](%s)\n"
+              "\U0001f310 **Website:** [nebulastrap.vercel.app](%s)\n"
+              "**What changed:** full notes below.\n"
+              "**Share it:** know someone who would use Nebula? Send them the site or bring a friend into the server - [%s](%s)"
+          ) % (tag, asset_name, asset, SITE, "discord.gg/kJxUuMSdAb", INVITE)
           payload = {
-              "content": "@everyone **Nebula %s is out** - %s" % (tag, url),
+              "content": content,
               "embeds": [{
-                  "title": "Nebula %s" % tag,
-                  "description": body,
+                  "title": "Nebula %s - release notes" % tag,
+                  "description": notes,
                   "url": url,
                   "color": 0xA78BFA,
+                  "footer": {"text": "Nebulastrap - Windows 10/11 - run as administrator"},
               }],
           }
           req = urllib.request.Request(
