@@ -1,0 +1,55 @@
+# Posts every published release to a Discord channel through a webhook,
+# with an @everyone ping. The webhook URL lives ONLY in the repo secret
+# DISCORD_WEBHOOK (Settings -> Secrets and variables -> Actions) - never
+# in this file. Without the secret the job prints a note and exits 0, so
+# releases never fail over it.
+#
+# Setup: Discord channel -> Integrations -> Webhooks -> New Webhook ->
+# Copy webhook URL -> paste into the DISCORD_WEBHOOK secret. One time.
+# If @everyone does not ping, flip "Mention Everyone" on the webhook or
+# swap the content line for a role mention (<@&ROLE_ID>).
+name: Discord release notify
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post release to Discord
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TAG: ${{ github.event.release.tag_name }}
+          URL: ${{ github.event.release.html_url }}
+          BODY: ${{ github.event.release.body }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK secret not set - skipping (add it once to arm)."
+            exit 0
+          fi
+          python3 -c '
+          import json, os, urllib.request
+          tag = os.environ.get("TAG") or ""
+          url = os.environ.get("URL") or ""
+          body = (os.environ.get("BODY") or "").strip()[:1500]
+          if not body:
+              body = "See the release page for details."
+          payload = {
+              "content": "@everyone **Nebula %s is out** - %s" % (tag, url),
+              "embeds": [{
+                  "title": "Nebula %s" % tag,
+                  "description": body,
+                  "url": url,
+                  "color": 0xA78BFA,
+              }],
+          }
+          req = urllib.request.Request(
+              os.environ["WEBHOOK"],
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+          )
+          urllib.request.urlopen(req, timeout=20)
+          print("sent:", tag)
+          '
