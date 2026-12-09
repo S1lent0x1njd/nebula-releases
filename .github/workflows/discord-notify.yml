@@ -5,7 +5,10 @@
 # releases never fail over it.
 #
 # Message layout: ping + direct download link + website + share request
-# in the content, full release notes in the embed.
+# in the content, full release notes in the embed. An "Injector: <text>"
+# line anywhere in the notes body adds a conditional lightning Injector
+# line to the content (and is kept out of the embed) - it only appears
+# when the release actually touched the injector.
 #
 # Setup: Discord channel -> Integrations -> Webhooks -> New Webhook ->
 # Copy webhook URL -> paste into the DISCORD_WEBHOOK secret. One time.
@@ -45,15 +48,23 @@ jobs:
           lines = body.splitlines()
           if lines and lines[0].strip().startswith("Nebula"):
               lines = lines[1:]
-          notes = "\n".join(lines).strip() or "See the release page for details."
+          inj = ""
+          kept = []
+          for _ln in lines:
+              if _ln.strip().startswith("Injector:"):
+                  inj = _ln.split(":", 1)[1].strip()
+              else:
+                  kept.append(_ln)
+          notes = "\n".join(kept).strip() or "See the release page for details."
           notes = notes[:3000]
+          inj_line = ("\n\U000026a1 **Injector:** %s" % inj) if inj else ""
           content = (
               "@everyone **Nebula %s is out**\n"
               "\U00002b07\ufe0f **Download:** [%s](%s)\n"
               "\U0001f310 **Website:** [nebulastrap.vercel.app](%s)\n"
-              "**What changed:** full notes below.\n"
+              "**What changed:** full notes below.%s\n"
               "**Share it:** know someone who would use Nebula? Send them the site or bring a friend into the server - [%s](%s)"
-          ) % (tag, asset_name, asset, SITE, "discord.gg/kJxUuMSdAb", INVITE)
+          ) % (tag, asset_name, asset, SITE, inj_line, "discord.gg/kJxUuMSdAb", INVITE)
           payload = {
               "content": content,
               "embeds": [{
