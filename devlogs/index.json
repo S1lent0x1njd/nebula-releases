@@ -1,5 +1,33 @@
 [
   {
+    "id": "v6-10",
+    "title": "Nebula v6.10 - your flags work now",
+    "date": "2026-12-10",
+    "version": "6.10",
+    "file": "2026-12-10-v6.10.md"
+  },
+  {
+    "id": "v6-9",
+    "title": "Nebula v6.9 - quiet boot",
+    "date": "2026-12-09",
+    "version": "6.9",
+    "file": "2026-12-09-v6.9.md"
+  },
+  {
+    "id": "v6-8",
+    "title": "Nebula v6.8 - offsets don't go dark anymore",
+    "date": "2026-12-09",
+    "version": "6.8",
+    "file": "2026-12-09-v6.8.md"
+  },
+  {
+    "id": "v6-7",
+    "title": "Nebula v6.7 - the content pack",
+    "date": "2026-12-08",
+    "version": "6.7",
+    "file": "2026-12-08-v6.7.md"
+  },
+  {
     "id": "v6-6",
     "title": "Nebula v6.6 - The remake",
     "date": "2026-12-08",
