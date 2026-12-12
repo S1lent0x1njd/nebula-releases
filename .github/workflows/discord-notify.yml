@@ -19,12 +19,43 @@ name: Discord release notify
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'Plain message to post to the channel (teasers, heads-ups)'
+        required: true
+        type: string
 
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
+      - name: Post custom message
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          MSG: ${{ inputs.message }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DISCORD_WEBHOOK secret not set - skipping (add it once to arm)."
+            exit 0
+          fi
+          python3 -c '
+          import json, os, urllib.request
+          payload = {"content": os.environ["MSG"]}
+          req = urllib.request.Request(
+              os.environ["WEBHOOK"],
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Content-Type": "application/json",
+                  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 nebula-release/1.0",
+              },
+          )
+          urllib.request.urlopen(req, timeout=20)
+          print("sent custom message")
+          '
       - name: Post release to Discord
+        if: ${{ github.event_name == 'release' }}
         env:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           TAG: ${{ github.event.release.tag_name }}
